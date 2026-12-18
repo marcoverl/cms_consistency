@@ -33,7 +33,8 @@ echo "key:                       $key"
 
 python=${PYTHON:-python}
 
-export PYTHONPATH=`pwd`:`pwd`/cmp3
+# keep the existing PYTHONPATH: it may contain e.g. a Rucio policy package (/opt/rucio/policy/)
+export PYTHONPATH=`pwd`:`pwd`/cmp3${PYTHONPATH:+:$PYTHONPATH}
 
 echo "python:                    $python"
 

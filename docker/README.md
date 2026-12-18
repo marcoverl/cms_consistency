@@ -62,3 +62,18 @@ rses:
 Also note that `site.sh` copies `config.yaml` only if `/consistency/config.yaml` does not exist yet, so an existing
 deployment must be edited (or the file removed) to pick up changes. The RSE key must match the RSE name exactly
 (`BARI_USERDISK`, not `BARI_USER_DISK`).
+
+### Use the Rucio default lfn2pfn algorithm (policy package) instead of `lfn2pfn_algorithm`
+
+With `use_lfn2pfn: true` and **no** `lfn2pfn_algorithm`, the dump uses what Rucio uses: the `lfn2pfn_algorithm_default`
+of `rucio.cfg` (WP6: `wp6tb_lfn2pfn`). That algorithm lives in the `CustomRucioPolicy` package, the same one the Rucio
+server installs, so the consistency pod needs it too. Then a policy change applies to the consistency check as well.
+
+Requirements, all needed:
+1. The package must be importable: install it into `/opt/rucio/policy/` (init container as in the server deployment, or
+   `docker build --build-arg POLICY_PACKAGE=git+https://...`), with `PYTHONPATH=/opt/rucio/policy/`.
+2. Rucio must be told to load it: `RUCIO_POLICY_PACKAGE=CustomRucioPolicy` (or `package = CustomRucioPolicy` under
+   `[policy]` in `rucio.cfg`). Without it the algorithm is not registered and the dump fails with `KeyError('wp6tb_lfn2pfn')`.
+3. `site_cmp3.sh` used to overwrite `PYTHONPATH`, which hid the package: it now appends to the existing value.
+
+Do not set `RUCIO_POLICY_PACKAGE` where the package is not installed: Rucio then fails with `PolicyPackageNotFound`.

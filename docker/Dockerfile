@@ -65,4 +65,13 @@ RUN cd /usr/local/lib/python3.9/site-packages && patch -p1 < /tmp/patches/rucio_
 #RUN sed -i 's|export RUCIO_ACCOUNT=transfer_ops|export RUCIO_ACCOUNT=${RUCIO_ACCOUNT:-root}|g' /consistency/cms_consistency/site_cmp3/site_cmp3.sh
 RUN chmod +x /consistency/cms_consistency/site_cmp3/davs_scanner.py
 
+# Optional: Rucio policy package providing the RSE lfn2pfn algorithms (e.g. wp6tb_lfn2pfn), so that
+# dbdump.use_lfn2pfn follows the lfn2pfn_algorithm_default of rucio.cfg. The WP6 package is in a private
+# repository: pass it at build time (do not hardcode credentials), e.g.
+#   --build-arg POLICY_PACKAGE=git+https://<user>:<token>@baltig.infn.it/infn-cloud/rucio-policies.git@wp6
+# Alternatively install it at runtime (init container) into /opt/rucio/policy/, as the Rucio server does.
+ARG POLICY_PACKAGE=""
+RUN if [ -n "$POLICY_PACKAGE" ]; then pip3 install --no-cache-dir "$POLICY_PACKAGE" --target /opt/rucio/policy/; fi
+ENV PYTHONPATH=/opt/rucio/policy/
+
 CMD /bin/bash
